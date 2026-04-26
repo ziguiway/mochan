@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>莫酱 - 智能机器人控制台</title>
+<style>
+:root {
+  --primary: #FF6B9D;
+  --primary-dark: #E91E63;
+  --secondary: #4ECDC4;
+  --accent: #FFE66D;
+  --bg: #0f0f23;
+  --card: #1a1a2e;
+  --card-hover: #16213e;
+  --text: #fff;
+  --text-secondary: #a0a0b0;
+  --success: #00E676;
+  --danger: #FF5252;
+  --warning: #FFD740;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* 动态背景 */
+.bg-animation {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 20% 80%, rgba(255,107,157,0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(78,205,196,0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 50%, rgba(255,230,109,0.05) 0%, transparent 70%);
+}
+
+.bg-animation::before {
+  content: '';
+  position: absolute;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  animation: float 20s linear infinite;
+}
+
+@keyframes float {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(-30px, -30px); }
+}
+
+/* 头部 */
+.header {
+  text-align: center;
+  padding: 40px 20px 20px;
+}
+
+.robot-icon {
+  width: 80px; height: 80px;
+  margin: 0 auto 20px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  box-shadow: 0 8px 32px rgba(255,107,157,0.4);
+  animation: bounce 2s ease-in-out infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.header h1 {
+  font-size: 32px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+
+.header p {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+/* 标签页 */
+.tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  flex-wrap: wrap;
+}
+
+.tab {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 50px;
+  background: var(--card);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tab:hover {
+  background: var(--card-hover);
+  transform: translateY(-2px);
+}
+
+.tab.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  box-shadow: 0 4px 20px rgba(255,107,157,0.4);
+}
+
+/* 内容区域 */
+.content {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 0 20px 40px;
+}
+
+.tab-content {
+  display: none;
+}
+
+.tab-content.active {
+  display: block;
+  animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 卡片 */
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 24px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(255,255,255,0.05);
+  transition: all 0.3s ease;
+}
+
+.card:hover {
+  border-color: rgba(255,107,157,0.2);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+
+.card-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-title .icon {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+
+/* 表单元素 */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+input[type="text"],
+input[type="password"],
+select {
+  width: 100%;
+  padding: 14px 16px;
+  background: rgba(255,255,255,0.05);
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 15px;
+  transition: all 0.3s ease;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: var(--primary);
+  background: rgba(255,255,255,0.08);
+}
+
+input::placeholder {
+  color: rgba(255,255,255,0.3);
+}
+
+/* 开关 */
+.toggle-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+
+.toggle-group:last-child {
+  border-bottom: none;
+}
+
+.toggle-info h4 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.toggle-info p {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.toggle {
+  position: relative;
+  width: 52px;
+  height: 28px;
+}
+
+.toggle input {
+  opacity: 0;
+  width: 0; height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255,255,255,0.1);
+  border-radius: 28px;
+  transition: 0.3s;
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  height: 22px;
+  width: 22px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.3s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.toggle input:checked + .toggle-slider {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+}
+
+.toggle input:checked + .toggle-slider::before {
+  transform: translateX(24px);
+}
+
+/* 性格选择 */
+.personality-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.personality-card {
+  padding: 16px;
+  background: rgba(255,255,255,0.05);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.personality-card:hover {
+  background: rgba(255,255,255,0.08);
+  transform: translateY(-2px);
+}
+
+.personality-card.selected {
+  border-color: var(--primary);
+  background: rgba(255,107,157,0.1);
+}
+
+.personality-card .emoji {
+  font-size: 32px;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.personality-card h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.personality-card p {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+/* 按钮 */
+.btn {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+  box-shadow: 0 4px 20px rgba(255,107,157,0.4);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(255,107,157,0.5);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+/* 遥控 */
+.control-panel {
+  text-align: center;
+  padding: 20px 0;
+}
+
+.d-pad {
+  display: inline-grid;
+  grid-template-columns: 80px 80px 80px;
+  grid-template-rows: 80px 80px 80px;
+  gap: 12px;
+  margin: 30px 0;
+}
+
+.ctrl-btn {
+  width: 80px; height: 80px;
+  border: none;
+  border-radius: 20px;
+  font-size: 28px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  background: linear-gradient(145deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+  color: white;
+  border: 1px solid rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ctrl-btn:hover {
+  background: linear-gradient(145deg, rgba(255,255,255,0.15), rgba(255,255,255,0.1));
+  transform: scale(1.05);
+}
+
+.ctrl-btn:active {
+  transform: scale(0.95);
+}
+
+.ctrl-btn.stop {
+  background: linear-gradient(145deg, var(--danger), #D32F2F);
+  border-color: transparent;
+}
+
+.ctrl-empty {
+  background: none;
+  border: none;
+  pointer-events: none;
+}
+
+.mode-btns {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.mode-btn {
+  padding: 14px 28px;
+  border: 2px solid rgba(255,255,255,0.1);
+  border-radius: 50px;
+  background: rgba(255,255,255,0.05);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.mode-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.mode-btn.active {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-color: transparent;
+  color: white;
+  box-shadow: 0 4px 20px rgba(255,107,157,0.4);
+}
+
+/* 状态提示 */
+.status-toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  padding: 14px 28px;
+  border-radius: 50px;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0;
+  transition: all 0.4s ease;
+  z-index: 1000;
+  backdrop-filter: blur(10px);
+}
+
+.status-toast.show {
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+}
+
+.status-toast.success {
+  background: rgba(0,230,118,0.2);
+  border: 1px solid var(--success);
+  color: var(--success);
+}
+
+.status-toast.error {
+  background: rgba(255,82,82,0.2);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+}
+
+/* 响应式 */
+@media (max-width: 480px) {
+  .header h1 { font-size: 24px; }
+  .tabs { padding: 10px; }
+  .tab { padding: 10px 18px; font-size: 13px; }
+  .card { padding: 18px; }
+  .personality-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .d-pad { grid-template-columns: 70px 70px 70px; grid-template-rows: 70px 70px 70px; }
+  .ctrl-btn { width: 70px; height: 70px; font-size: 24px; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-animation"></div>
+
+<div class="header">
+  <div class="robot-icon">🤖</div>
+  <h1>莫酱机器人</h1>
+  <p>智能机器人控制台</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('basic', this)">
+    <span>⚙️</span> 基础设置
+  </button>
+  <button class="tab" onclick="showTab('advanced', this)">
+    <span>🔧</span> 高级设置
+  </button>
+  <button class="tab" onclick="showTab('control', this)">
+    <span>🎮</span> 遥控
+  </button>
+</div>
+
+<div class="content">
+  <!-- 基础设置 -->
+  <div id="basic-tab" class="tab-content active">
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(255,107,157,0.2);">📶</span>
+        连接家里 WiFi
+      </div>
+      <div id="wifi-status" class="wifi-status" style="margin-bottom: 16px; padding: 12px; border-radius: 12px; background: rgba(255,255,255,0.05); font-size: 14px;">
+        <span id="wifi-status-text">未连接</span>
+      </div>
+
+      <!-- WiFi 扫描列表 -->
+      <div class="form-group">
+        <label>可用网络 <button onclick="scanWiFi()" style="margin-left: 8px; padding: 4px 12px; font-size: 12px; border-radius: 8px; border: none; background: var(--primary); color: white; cursor: pointer;">🔄 刷新</button></label>
+        <div id="wifi-list" style="max-height: 200px; overflow-y: auto; border-radius: 12px; background: rgba(255,255,255,0.03); border: 2px solid rgba(255,255,255,0.1);">
+          <div style="padding: 16px; text-align: center; color: var(--text-secondary); font-size: 14px;">
+            点击刷新搜索 WiFi...
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>WiFi 名称</label>
+        <input type="text" id="home_wifi_ssid" placeholder="选择或输入WiFi名称">
+      </div>
+      <div class="form-group">
+        <label>WiFi 密码</label>
+        <input type="password" id="home_wifi_password" placeholder="输入WiFi密码">
+      </div>
+      <button class="btn btn-primary" onclick="connectWiFi()" style="margin-top: 8px;">
+        <span>🔗</span> 连接 WiFi
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(78,205,196,0.2);">🎛️</span>
+        功能开关
+      </div>
+      <div class="toggle-group">
+        <div class="toggle-info">
+          <h4>语音功能</h4>
+          <p>启用语音对话交互</p>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="voice_enabled" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-group">
+        <div class="toggle-info">
+          <h4>AI 对话</h4>
+          <p>启用大语言模型</p>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="llm_enabled" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-group">
+        <div class="toggle-info">
+          <h4>语音播报</h4>
+          <p>启用 TTS 语音合成</p>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="tts_enabled" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-group">
+        <div class="toggle-info">
+          <h4>语音识别</h4>
+          <p>启用 ASR 语音转文字</p>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="asr_enabled" checked>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(255,230,109,0.2);">✨</span>
+        性格选择
+      </div>
+      <div class="personality-grid">
+        <div class="personality-card selected" onclick="selectPersonality(this, 'cute')">
+          <span class="emoji">🥰</span>
+          <h4>可爱活泼</h4>
+          <p>默认性格</p>
+        </div>
+        <div class="personality-card" onclick="selectPersonality(this, 'cool')">
+          <span class="emoji">😎</span>
+          <h4>高冷傲娇</h4>
+          <p>话少酷酷</p>
+        </div>
+        <div class="personality-card" onclick="selectPersonality(this, 'gentle')">
+          <span class="emoji">🤗</span>
+          <h4>温柔体贴</h4>
+          <p>大姐姐型</p>
+        </div>
+        <div class="personality-card" onclick="selectPersonality(this, 'tsundere')">
+          <span class="emoji">😤</span>
+          <h4>傲娇</h4>
+          <p>口是心非</p>
+        </div>
+        <div class="personality-card" onclick="selectPersonality(this, 'moe')">
+          <span class="emoji">🐱</span>
+          <h4>萌系</h4>
+          <p>超萌口癖</p>
+        </div>
+      </div>
+      <input type="hidden" id="personality" value="cute">
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(255,107,157,0.2);">🎤</span>
+        唤醒词
+      </div>
+      <div class="form-group">
+        <label>唤醒词（用逗号分隔）</label>
+        <input type="text" id="wake_words" value="莫酱,小莫" placeholder="例如: 莫酱,小莫">
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="saveBasicConfig()">
+      <span>💾</span> 保存基础设置
+    </button>
+  </div>
+
+  <!-- 高级设置 -->
+  <div id="advanced-tab" class="tab-content">
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(156,136,255,0.2);">🧠</span>
+        LLM API 配置
+      </div>
+      <div class="form-group">
+        <label>API 类型</label>
+        <select id="llm_api_type">
+          <option value="custom">自定义 API</option>
+          <option value="openai">OpenAI</option>
+          <option value="qwen">通义千问</option>
+          <option value="deepseek">DeepSeek</option>
+          <option value="gemini">Gemini</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>API 密钥</label>
+        <input type="password" id="llm_api_key" placeholder="输入API密钥">
+      </div>
+      <div class="form-group">
+        <label>API 地址（可选）</label>
+        <input type="text" id="llm_api_url" placeholder="https://...">
+      </div>
+      <div class="form-group">
+        <label>模型名称</label>
+        <input type="text" id="llm_model" value="kimi-k2.5" placeholder="例如: kimi-k2.5">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(255,171,64,0.2);">🔊</span>
+        TTS 配置
+      </div>
+      <div class="form-group">
+        <label>TTS 引擎</label>
+        <select id="tts_api_type">
+          <option value="manbo">曼波 API（可爱语音）</option>
+          <option value="edge">Edge-TTS（免费）</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>音色（Edge-TTS）</label>
+        <select id="tts_voice">
+          <option value="zh-CN-XiaoxiaoNeural">晓晓（女声）</option>
+          <option value="zh-CN-YunxiNeural">云希（男声）</option>
+          <option value="zh-CN-XiaoyiNeural">晓伊（童声）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(77,208,225,0.2);">🎙️</span>
+        ASR 配置
+      </div>
+      <div class="form-group">
+        <label>百度 API Key</label>
+        <input type="text" id="asr_api_key" placeholder="百度语音识别 API Key">
+      </div>
+      <div class="form-group">
+        <label>百度 Secret Key</label>
+        <input type="password" id="asr_secret_key" placeholder="百度语音识别 Secret Key">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(129,199,132,0.2);">🌤️</span>
+        天气配置
+      </div>
+      <div class="form-group">
+        <label>和风天气 API Key（可选）</label>
+        <input type="text" id="weather_api_key" placeholder="留空使用免费API">
+      </div>
+      <div class="form-group">
+        <label>默认城市</label>
+        <input type="text" id="default_city" value="北京" placeholder="例如: 北京">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(239,83,80,0.2);">⚡</span>
+        硬件引脚（谨慎修改）
+      </div>
+      <div class="form-group">
+        <label>左前轮引脚</label>
+        <input type="text" id="pin_motor_lf" value="0">
+      </div>
+      <div class="form-group">
+        <label>右前轮引脚</label>
+        <input type="text" id="pin_motor_rf" value="2">
+      </div>
+      <div class="form-group">
+        <label>OLED SDA 引脚</label>
+        <input type="text" id="pin_oled_sda" value="8">
+      </div>
+      <div class="form-group">
+        <label>OLED SCL 引脚</label>
+        <input type="text" id="pin_oled_scl" value="9">
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="saveAdvancedConfig()">
+      <span>💾</span> 保存高级设置
+    </button>
+  </div>
+
+  <!-- 遥控 -->
+  <div id="control-tab" class="tab-content">
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(255,107,157,0.2);">🎯</span>
+        方向控制
+      </div>
+      <div class="control-panel">
+        <div class="d-pad">
+          <div class="ctrl-empty"></div>
+          <button class="ctrl-btn" onmousedown="sendCmd('f')" ontouchstart="sendCmd('f')">▲</button>
+          <div class="ctrl-empty"></div>
+          <button class="ctrl-btn" onmousedown="sendCmd('l')" ontouchstart="sendCmd('l')">◀</button>
+          <button class="ctrl-btn stop" onmousedown="sendCmd('s')" ontouchstart="sendCmd('s')">■</button>
+          <button class="ctrl-btn" onmousedown="sendCmd('r')" ontouchstart="sendCmd('r')">▶</button>
+          <div class="ctrl-empty"></div>
+          <button class="ctrl-btn" onmousedown="sendCmd('b')" ontouchstart="sendCmd('b')">▼</button>
+          <div class="ctrl-empty"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span class="icon" style="background: rgba(78,205,196,0.2);">🎭</span>
+        模式切换
+      </div>
+      <div class="mode-btns">
+        <button class="mode-btn" id="mode_off" onclick="setMode('off')">😴 睡眠</button>
+        <button class="mode-btn" id="mode_soft" onclick="setMode('soft')">🥱 慵懒</button>
+        <button class="mode-btn active" id="mode_normal" onclick="setMode('normal')">👀 好奇</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="status-toast" class="status-toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
